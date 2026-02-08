@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Escáner Cuántico - Nutrigenoma</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .content { padding: 30px; }
+        .upload-section { background: #f8f9fa; border: 3px dashed #11998e; border-radius: 15px; padding: 50px 40px; text-align: center; margin-bottom: 30px; transition: all 0.3s ease; }
+        .upload-section:hover { background: #e8f5e9; border-color: #38ef7d; }
+        .upload-icon { font-size: 4em; margin-bottom: 20px; }
+        .file-input { display: none; }
+        .btn-primary { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; padding: 18px 50px; font-size: 1.2em; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; display: inline-block; margin: 10px; font-weight: 600; }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(17, 153, 142, 0.4); }
+        .btn-secondary { background: #6c757d; color: white; border: none; padding: 10px 25px; font-size: 1em; border-radius: 25px; cursor: pointer; transition: all 0.3s ease; margin: 5px; }
+        .results-section { display: none; }
+        .patient-info { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 25px; border-radius: 15px; margin-bottom: 25px; }
+        .patient-info h3 { color: #2c3e50; margin-bottom: 15px; font-size: 1.3em; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .info-item { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .info-item.full-width { grid-column: 1 / -1; }
+        .info-item label { display: block; color: #7f8c8d; font-size: 0.85em; margin-bottom: 5px; }
+        .info-item span { color: #2c3e50; font-weight: 600; font-size: 1.1em; }
+        .findings-section { margin-bottom: 25px; }
+        .findings-section h3 { color: #e74c3c; margin-bottom: 15px; font-size: 1.3em; display: flex; align-items: center; gap: 10px; }
+        .finding-card { background: #fff5f5; border-left: 5px solid #e74c3c; padding: 20px; margin-bottom: 15px; border-radius: 0 10px 10px 0; box-shadow: 0 2px 10px rgba(231, 76, 60, 0.1); }
+        .finding-card h4 { color: #c0392b; margin-bottom: 10px; }
+        .finding-card p { color: #555; line-height: 1.6; }
+        .parametro-header { background: #e74c3c; color: white; padding: 12px 15px; border-radius: 8px 8px 0 0; font-weight: bold; font-size: 1.1em; }
+        .parametro-body { background: #fff; border: 2px solid #e74c3c; border-top: none; padding: 15px; border-radius: 0 0 8px 8px; margin-bottom: 15px; }
+        .parametro-desc { color: #555; margin-bottom: 15px; line-height: 1.6; }
+        .valores-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .valor-box { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; }
+        .valor-box.obtenido { background: #fff5f5; border: 2px solid #e74c3c; }
+        .valor-box.normal { background: #e8f5e9; border: 2px solid #27ae60; }
+        .valor-label { font-size: 0.85em; color: #6c757d; margin-bottom: 5px; }
+        .valor-numero { font-size: 1.5em; font-weight: bold; }
+        .valor-box.obtenido .valor-numero { color: #e74c3c; }
+        .valor-box.normal .valor-numero { color: #27ae60; }
+        .recommendations-section { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); padding: 25px; border-radius: 15px; margin-bottom: 25px; }
+        .recommendations-section h3 { color: #2e7d32; margin-bottom: 20px; font-size: 1.3em; }
+        .product-card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1); border-left: 5px solid #4caf50; }
+        .product-card.priority-1 { border-left-color: #ff5722; background: linear-gradient(to right, #fff3e0, white); }
+        .product-card.priority-2 { border-left-color: #ff9800; background: linear-gradient(to right, #fff8e1, white); }
+        .product-card.priority-3 { border-left-color: #2196f3; background: linear-gradient(to right, #e3f2fd, white); }
+        .product-card h4 { color: #2c3e50; margin-bottom: 10px; font-size: 1.2em; }
+        .product-card .dosage { color: #e91e63; font-weight: bold; margin-bottom: 10px; }
+        .product-card p { color: #555; line-height: 1.6; margin-bottom: 10px; }
+        .product-card .benefits { display: flex; flex-wrap: wrap; gap: 8px; }
+        .benefit-tag { background: #e8f5e9; color: #2e7d32; padding: 5px 12px; border-radius: 15px; font-size: 0.85em; }
+        .priority-badge { display: inline-block; padding: 4px 12px; border-radius: 15px; font-size: 0.75em; font-weight: bold; margin-bottom: 10px; }
+        .priority-alta { background: #ff5722; color: white; }
+        .priority-media { background: #ff9800; color: white; }
+        .priority-mantenimiento { background: #2196f3; color: white; }
+        .contraindication-box { background: #f8d7da; border: 2px solid #dc3545; border-radius: 10px; padding: 20px; margin-bottom: 25px; }
+        .contraindication-box h4 { color: #721c24; margin-bottom: 10px; }
+        .contraindication-box ul { color: #721c24; margin-left: 20px; line-height: 1.8; }
+        .closing-section { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 15px; text-align: center; font-style: italic; font-size: 1.1em; line-height: 1.8; }
+        .protocol-section { background: #f0f4f8; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .loading { display: none; text-align: center; padding: 40px; }
+        .loading-spinner { width: 60px; height: 60px; border: 5px solid #f3f3f3; border-top: 5px solid #11998e; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .file-name { margin-top: 15px; color: #11998e; font-weight: 600; }
+        .actions { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 2px solid #eee; }
+        .disclaimer { background: #e9ecef; padding: 20px; border-radius: 10px; margin-top: 20px; font-size: 0.9em; color: #6c757d; text-align: center; }
+        .manual-input-section { background: #f8f9fa; padding: 25px; border-radius: 15px; margin-top: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em; }
+        .checkbox-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 10px; background: white; border-radius: 8px; cursor: pointer; }
+        .checkbox-item:hover { background: #e8f5e9; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .tab-btn { background: none; border: none; padding: 10px 20px; cursor: pointer; color: #6c757d; font-size: 1em; border-radius: 8px; transition: all 0.3s; }
+        .tab-btn.active { background: #11998e; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .budget-section { background: #e3f2fd; border: 2px solid #2196f3; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        .budget-options { display: flex; flex-wrap: wrap; gap: 10px; }
+        .budget-btn { background: white; border: 2px solid #2196f3; color: #2196f3; padding: 10px 20px; border-radius: 25px; cursor: pointer; transition: all 0.3s; font-weight: 500; }
+        .budget-btn:hover, .budget-btn.active { background: #2196f3; color: white; }
+        .afa-special { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 2px solid #4caf50; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .afa-special h4 { color: #2e7d32; margin-bottom: 15px; font-size: 1.2em; }
+        .afa-special p { color: #555; line-height: 1.8; margin-bottom: 10px; }
+        .afa-special .highlight { background: #fff9c4; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        @media print { body { background: white; } .container { box-shadow: none; } .upload-section, .actions, .tabs, .budget-section { display: none !important; } .results-section { display: block !important; } }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 Analizador de Escáner Cuántico</h1>
+            <p>Interpretación de resultados bioenergéticos y recomendaciones de nutracéuticos Nutrigenoma</p>
+        </div>
+        <div class="content">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="showTab('upload')">📄 Subir PDF</button>
+                <button class="tab-btn" onclick="showTab('manual')">✏️ Ingreso Manual</button>
+            </div>
+            <div id="upload-tab" class="tab-content active">
+                <div class="upload-section" id="dropZone">
+                    <div class="upload-icon">📁</div>
+                    <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                    <button class="btn-primary" onclick="document.getElementById('fileInput').click()">📤 Sube tu Análisis de Escáner Aquí</button>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+            </div>
+            <div id="manual-tab" class="tab-content">
+                <div class="manual-input-section">
+                    <h3>Información del Paciente</h3>
+                    <div class="form-group"><label>Nombre completo</label><input type="text" id="patientName" placeholder="Nombre del paciente"></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group"><label>Fecha del escáner</label><input type="date" id="scanDate"></div>
+                        <div class="form-group"><label>Edad</label><input type="number" id="patientAge" placeholder="Edad en años"></div>
+                    </div>
+                    <h3 style="margin-top: 20px;">Hallazgos del Escáner</h3>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item"><input type="checkbox" id="find_rinon" value="rinon"><label for="find_rinon">⚠️ Riñón/Función renal alterada</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_higado" value="higado"><label for="find_higado">⚠️ Hígado/Función hepática alterada</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_azucar" value="azucar"><label for="find_azucar">⚠️ Niveles de azúcar alterados</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_colesterol" value="colesterol"><label for="find_colesterol">⚠️ Colesterol/Triglicéridos altos</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_inmune" value="inmune"><label for="find_inmune">⚠️ Sistema inmune débil</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_digestion" value="digestion"><label for="find_digestion">⚠️ Problemas digestivos (gastritis, colitis)</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_estres" value="estres"><label for="find_estres">⚠️ Estrés/Ansiedad/Depresión</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_piel" value="piel"><label for="find_piel">⚠️ Piel/Cabello/Uñas débiles</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_articulaciones" value="articulaciones"><label for="find_articulaciones">⚠️ Articulaciones/Músculos</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_cerebral" value="cerebral"><label for="find_cerebral">⚠️ Función cerebral/Concentración</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_cardio" value="cardio"><label for="find_cardio">⚠️ Sistema cardiovascular</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_tiroides" value="tiroides"><label for="find_tiroides">⚠️ Tiroides (Hipertiroidismo)</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_energia" value="energia"><label for="find_energia">⚠️ Fatiga/Baja energía</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_inflamacion" value="inflamacion"><label for="find_inflamacion">⚠️ Inflamación crónica</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_sueno" value="sueno"><label for="find_sueno">⚠️ Problemas de sueño</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_metabolismo" value="metabolismo"><label for="find_metabolismo">⚠️ Metabolismo lento/Sobrepeso</label></div>
+                        <div class="checkbox-item"><input type="checkbox" id="find_detox" value="detox"><label for="find_detox">⚠️ Desintoxicación/Metales pesados</label></div>
+                    </div>
+                    <button class="btn-primary" onclick="analyzeManual()" style="margin-top: 20px; width: 100%;">🔍 Analizar Resultados</button>
+                </div>
+            </div>
+            <div class="loading" id="loadingSection">
+                <div class="loading-spinner"></div>
+                <h3>Analizando escáner...</h3>
+                <p>Extrayendo información y generando recomendaciones personalizadas</p>
+            </div>
+            <div class="results-section" id="resultsSection">
+                <div class="patient-info">
+                    <h3>📋 Información del Escáner</h3>
+                    <div class="info-grid" id="patientInfoGrid"></div>
+                </div>
+                <div class="findings-section" id="findingsSection">
+                    <h3>⚠️ Hallazgos Fuera de Rango Normal</h3>
+                    <div id="findingsList"></div>
+                </div>
+                <div class="contraindication-box" id="contraindicationsBox" style="display: none;">
+                    <h4>🚫 Contraindicaciones Detectadas</h4>
+                    <ul id="contraindicationsList"></ul>
+                </div>
+                <div class="budget-section" id="budgetSection">
+                    <h4>💰 ¿Cuántos productos puede adquirir el consultante este mes?</h4>
+                    <p style="margin-bottom: 15px; color: #555;">Selecciona una opción:</p>
+                    <div class="budget-options">
+                        <button class="budget-btn" onclick="setBudget(2)">2</button>
+                        <button class="budget-btn" onclick="setBudget(3)">3</button>
+                        <button class="budget-btn active" onclick="setBudget(4)">4</button>
+                        <button class="budget-btn" onclick="setBudget(6)">6</button>
+                        <button class="budget-btn" onclick="setBudget(10)">10 (Completo)</button>
+                    </div>
+                </div>
+                <div class="recommendations-section">
+                    <h3>💚 Recomendaciones de Nutracéuticos Nutrigenoma</h3>
+                    <div class="afa-special" id="afaSpecial">
+                        <h4>🌿 ALGA AFA - El Fundamento de la Regeneración Celular</h4>
+                        <p>El <span class="highlight">Alga AFA (Aphanizomenon flos-aquae)</span> contiene un <strong>polisacárido único</strong> que actúa como ligando de L-selectina, apoyando la liberación natural de células madre.</p>
+                        <p><strong>Beneficios documentados:</strong></p>
+                        <p>• <span class="highlight">Incrementa células madre circulantes en 25-30%</span> (2-4 millones)</p>
+                        <p>• <strong>PEA (Feniletilamina)</strong>: la "molécula del amor" - ayuda con <span class="highlight">depresión, estado de ánimo, concentración y sueño</span></p>
+                        <p>• <strong>Ficocianina</strong>: potente antioxidante y antiinflamatorio</p>
+                    </div>
+                    <div class="protocol-section">
+                        <h4>📅 Protocolo Sugerido</h4>
+                        <p><strong>Duración:</strong> 6 meses | <strong>Seguimiento:</strong> Escáneres cada 30 días</p>
+                    </div>
+                    <div id="productsList"></div>
+                </div>
+                <div class="closing-section">
+                    <p>"Este escáner nos da una guía de cómo está tu cuerpo hoy. Con constancia, apoyo celular y seguimiento, el organismo tiene una gran capacidad de equilibrarse."</p>
+                </div>
+                <div class="actions">
+                    <button class="btn-primary" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+                    <button class="btn-secondary" onclick="newAnalysis()">🔄 Nuevo Análisis</button>
+                </div>
+            </div>
+            <div class="disclaimer">
+                <strong>Nota importante:</strong> Este análisis es informativo y no constituye diagnóstico médico. No sustituye la consulta con profesionales de la salud.
+            </div>
+        </div>
+    </div>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Base de datos de productos
+        const productosDB = {
+            alga_afa: { nombre: "Alga AFA", presentacion: "Cápsulas 750mg", prioridad: 1, categoria: "alta", descripcion: "Concentrado patentado con ligando de L-selectina. Incrementa células madre 25-30%. Contiene PEA (molécula del amor) para estado de ánimo y depresión.", beneficios: ["Células madre", "Energía", "Depresión", "Concentración", "Sueño"], dosificacion: "1 cápsula en ayunas", contraindicaciones: [], cubre: ["estres", "energia", "inmune", "cerebral", "sueno", "inflamacion", "piel"] },
+            cordyceps: { nombre: "Cordyceps Sinensis", presentacion: "Cápsulas", prioridad: 2, categoria: "alta", descripcion: "Adaptógeno que prolonga liberación de células madre. Incrementa energía celular.", beneficios: ["Células madre", "Energía", "Oxigenación"], dosificacion: "1-2 cápsulas diarias", contraindicaciones: [], cubre: ["energia", "metabolismo", "cardio"] },
+            treegen: { nombre: "TreeGen Premium", presentacion: "Cápsulas", prioridad: 1, categoria: "alta", descripcion: "Glutatión reducido, Sulforafano, Curcumina + Piperina, Resveratrol. Activa vía Nrf2.", beneficios: ["Antioxidante maestro", "Inflamación", "Desintoxicación", "Inmune"], dosificacion: "2 cápsulas al día", contraindicaciones: [], cubre: ["inflamacion", "inmune", "higado", "detox", "estres"] },
+            glygen: { nombre: "Glygen Premium", presentacion: "Cápsulas", prioridad: 1, categoria: "alta", descripcion: "Control de azúcar. Contiene sulfomalvano, wereque, tronadora, noni, cromo. Desintoxica riñones.", beneficios: ["Control azúcar", "Metabolismo", "Riñones", "Peso"], dosificacion: "Según indicación", contraindicaciones: [], cubre: ["azucar", "metabolismo", "rinon", "colesterol"] },
+            defens_synergy: { nombre: "Defens Synergy", presentacion: "Cápsulas", prioridad: 1, categoria: "alta", descripcion: "Eleva sistema inmune hasta 400%. Esencial para defensas débiles.", beneficios: ["Inmune +400%", "Defensas", "Prevención"], dosificacion: "Según indicación", contraindicaciones: [], cubre: ["inmune"] },
+            omega3: { nombre: "Omega 3 Premium", presentacion: "Cápsulas", prioridad: 2, categoria: "media", descripcion: "Ácidos grasos EPA y DHA para cerebral, cardiovascular y antiinflamatorio.", beneficios: ["Cerebral", "Cardiovascular", "Antiinflamatorio"], dosificacion: "1-2 cápsulas diarias", contraindicaciones: [], cubre: ["cerebral", "cardio", "inflamacion", "colesterol"] },
+            golden_milk: { nombre: "Golden Milk", presentacion: "Polvo", prioridad: 2, categoria: "media", descripcion: "Cúrcuma con piperina. Antiinflamatorio, digestión, articulaciones.", beneficios: ["Antiinflamatorio", "Digestión", "Articulaciones", "Gastritis"], dosificacion: "1 taza al día", contraindicaciones: [], cubre: ["inflamacion", "digestion", "articulaciones", "inmune"] },
+            reishi: { nombre: "Reishi", presentacion: "Cápsulas", prioridad: 3, categoria: "mantenimiento", descripcion: "Hongo medicinal. Inmune, estrés, sueño, cardiovascular.", beneficios: ["Inmune", "Estrés", "Sueño", "Longevidad"], dosificacion: "1-2 cápsulas diarias", contraindicaciones: [], cubre: ["inmune", "estres", "sueno", "cardio"] },
+            nad_resveratrol: { nombre: "NAD+ Trans-Resveratrol", presentacion: "Cápsulas 750mg", prioridad: 3, categoria: "mantenimiento", descripcion: "Sistema liposomal. Energía celular, reparación, metabolismo.", beneficios: ["Energía celular", "Cognitivo", "Metabolismo"], dosificacion: "2 cápsulas con comida", contraindicaciones: [], cubre: ["energia", "cerebral", "metabolismo"] },
+            coffee_colageno: { nombre: "Coffee Colágeno", presentacion: "Polvo", prioridad: 3, categoria: "mantenimiento", descripcion: "Colágeno hidrolizado francés, biotina, vitaminas. Piel, articulaciones.", beneficios: ["Piel", "Articulaciones", "Cabello", "Uñas"], dosificacion: "1 sobre al día", contraindicaciones: ["rinon"], cubre: ["piel", "articulaciones", "energia"] },
+            artigen: { nombre: "Artigen Premium", presentacion: "Cápsulas", prioridad: 2, categoria: "media", descripcion: "Glucosamina, condroitina, MSM. Articulaciones y cartílago.", beneficios: ["Articulaciones", "Cartílago", "Movilidad"], dosificacion: "Según indicación", contraindicaciones: [], cubre: ["articulaciones"] },
+            jugo_verde: { nombre: "Jugo Verde", presentacion: "Polvo", prioridad: 2, categoria: "media", descripcion: "Vegetales verdes, clorofila. Detox, energía, digestión.", beneficios: ["Detox", "Energía", "Digestión", "Gastritis"], dosificacion: "1 vaso al día", contraindicaciones: [], cubre: ["detox", "energia", "digestion"] },
+            cinco_algas: { nombre: "5 Algas en Polvo", presentacion: "250g", prioridad: 2, categoria: "media", descripcion: "Chlorella, Espirulina, Kelp. Detox, metales pesados, energía.", beneficios: ["Detox", "Metales pesados", "Energía"], dosificacion: "1 cucharada al día", contraindicaciones: ["rinon", "tiroides"], cubre: ["detox", "energia", "metabolismo", "cardio"] },
+            gi_dtx: { nombre: "GI-DTX", presentacion: "Cápsulas", prioridad: 2, categoria: "media", descripcion: "Desintoxicación GI y hepática.", beneficios: ["Desintoxicación", "Hígado", "Digestión"], dosificacion: "Según indicación", contraindicaciones: [], cubre: ["higado", "digestion", "detox"] }
+        };
+
+        const mapeoHallazgos = {
+            rinon: { descripcion: "Función renal con indicadores de estrés. Evitar exceso de proteínas.", recomendaciones: ["glygen"] },
+            higado: { descripcion: "Carga en función hepática. El hígado es fundamental para desintoxicación.", recomendaciones: ["treegen", "gi_dtx"] },
+            azucar: { descripcion: "Niveles de glucosa que requieren atención.", recomendaciones: ["glygen"] },
+            colesterol: { descripcion: "Indicadores de lípidos sugieren apoyo cardiovascular.", recomendaciones: ["omega3"] },
+            inmune: { descripcion: "Sistema de defensas débil. Fortalecer inmunidad es prioridad.", recomendaciones: ["defens_synergy"] },
+            digestion: { descripcion: "Sistema digestivo requiere apoyo. Gastritis, colitis o reflujo.", recomendaciones: ["golden_milk", "jugo_verde"] },
+            estres: { descripcion: "Altos niveles de estrés, ansiedad o depresión.", recomendaciones: ["alga_afa"] },
+            piel: { descripcion: "Necesidad de apoyo para tejidos conectivos.", recomendaciones: ["coffee_colageno"] },
+            articulaciones: { descripcion: "Áreas de oportunidad en articulaciones.", recomendaciones: ["artigen"] },
+            cerebral: { descripcion: "Función cognitiva puede beneficiarse de apoyo.", recomendaciones: ["omega3"] },
+            cardio: { descripcion: "Sistema cardiovascular requiere apoyo antioxidante.", recomendaciones: ["omega3"] },
+            tiroides: { descripcion: "Función tiroidea alterada. Evitar suplementos con yodo.", recomendaciones: ["alga_afa"] },
+            energia: { descripcion: "Niveles de energía celular pueden optimizarse.", recomendaciones: ["cordyceps"] },
+            inflamacion: { descripcion: "Procesos inflamatorios detectados.", recomendaciones: ["treegen", "golden_milk"] },
+            sueno: { descripcion: "Calidad del descanso puede mejorar.", recomendaciones: ["reishi"] },
+            metabolismo: { descripcion: "Metabolismo celular requiere optimización.", recomendaciones: ["glygen"] },
+            detox: { descripcion: "Necesidad de desintoxicación o metales pesados.", recomendaciones: ["treegen", "jugo_verde"] }
+        };
+
+        let currentFindings = [], maxProductos = 4, extractedData = {};
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        function setBudget(cantidad) {
+            maxProductos = cantidad;
+            document.querySelectorAll('.budget-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            if (currentFindings.length > 0) generateProductRecommendations();
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]); });
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) handleFile(e.target.files[0]); });
+
+        async function handleFile(file) {
+            if (file.type !== 'application/pdf') { alert('Por favor selecciona un archivo PDF válido'); return; }
+            document.getElementById('fileName').textContent = '📄 ' + file.name;
+            document.getElementById('loadingSection').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                let fullText = '';
+                for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    fullText += textContent.items.map(item => item.str).join(' ') + '\n';
+                }
+                analyzeScanText(fullText, file.name);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al procesar el PDF. Intenta con ingreso manual.');
+                document.getElementById('loadingSection').style.display = 'none';
+            }
+        }
+
+        function analyzeScanText(text, filename) {
+            const patientInfo = extractPatientInfo(text);
+            const findings = detectFindingsWithValues(text);
+            generateAnalysis(patientInfo, findings);
+        }
+
+        function extractPatientInfo(text) {
+            const info = { nombre: 'Paciente', fecha: new Date().toLocaleDateString('es-ES'), edad: '', complexión: '', archivo: '' };
+            
+            // Nombre
+            const nombreMatch = text.match(/Nombre[:\s]+([A-Za-zÁÉÍÓÚáéíóúñÑ\s]+?)(?=\s*(?:Complexión|Sexo|Edad|Fecha|$))/i);
+            if (nombreMatch) info.nombre = nombreMatch[1].trim();
+            
+            // Edad
+            const edadMatch = text.match(/Edad[:\s]*(\d+)/i);
+            if (edadMatch) info.edad = edadMatch[1];
+            
+            // Fecha
+            const fechaMatch = text.match(/Fecha\s*y\s*Hora\s*del\s*Análisis[:\s]*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/i);
+            if (fechaMatch) info.fecha = fechaMatch[1];
+            
+            // Complexión
+            const complexMatch = text.match(/Complexión[:\s]*([^\n]+)/i);
+            if (complexMatch) info.complexión = complexMatch[1].trim();
+            
+            return info;
+        }
+
+        function detectFindingsWithValues(text) {
+            const findings = [];
+            const lines = text.split('\n');
+            
+            // Parámetros a buscar con sus rangos
+            const parametros = [
+                { key: 'cardio', nombre: 'Viscosidad de la Sangre', rangos: [48.264, 65.371] },
+                { key: 'colesterol', nombre: 'Cristal de Colesterol', rangos: [56.749, 67.522] },
+                { key: 'cardio', nombre: 'Resistencia Vascular', rangos: [0.327, 0.937] },
+                { key: 'cardio', nombre: 'Elasticidad Vascular', rangos: [1.672, 1.978] },
+                { key: 'higado', nombre: 'Contenido de Grasa en el Hígado', rangos: [0.097, 0.419] },
+                { key: 'rinon', nombre: 'Índice de Ácido Úrico', rangos: [1.435, 1.987] },
+                { key: 'rinon', nombre: 'Índice de Proteinuria', rangos: [1.571, 4.079] },
+                { key: 'azucar', nombre: 'Insulina', rangos: [2.845, 4.017] },
+                { key: 'digestion', nombre: 'Coeficiente de Función de Absorción del Intestino Delgado', rangos: [3.572, 6.483] },
+                { key: 'digestion', nombre: 'Coeficiente intestinal bacteriano', rangos: [1.734, 2.621] }
+            ];
+            
+            // Buscar valores fuera de rango
+            for (const param of parametros) {
+                const regex = new RegExp(param.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*?(\\d+[\\.,]?\\d*)', 'i');
+                const match = text.match(regex);
+                if (match) {
+                    const valor = parseFloat(match[1].replace(',', '.'));
+                    const min = param.rangos[0];
+                    const max = param.rangos[1];
+                    if (valor < min || valor > max) {
+                        if (!findings.find(f => f.key === param.key)) {
+                            findings.push({
+                                key: param.key,
+                                parametro: param.nombre,
+                                valor: valor,
+                                min: min,
+                                max: max,
+                                unidad: ''
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // También buscar por palabras clave si no se encontraron valores
+            const keywords = {
+                rinon: ['renal', 'riñón', 'creatinina', 'urea', 'proteinuria', 'ácido úrico'],
+                higado: ['hígado', 'hepático', 'transaminasas', 'bilirrubina', 'grasa en el hígado'],
+                azucar: ['glucosa', 'insulina', 'glucagón', 'diabetes'],
+                colesterol: ['colesterol', 'triglicéridos', 'ldl', 'hdl'],
+                inmune: ['inmune', 'defensas', 'plaquetas', 'leucocitos'],
+                digestion: ['digestión', 'gástrico', 'intestino', 'gastritis', 'colitis'],
+                estres: ['estrés', 'ansiedad', 'depresión', 'cortisol'],
+                piel: ['piel', 'cabello', 'uñas', 'colágeno'],
+                articulaciones: ['articulación', 'cartílago', 'hueso'],
+                cerebral: ['cerebral', 'cerebro', 'memoria'],
+                cardio: ['cardio', 'corazón', 'vascular', 'presión'],
+                tiroides: ['tiroides', 'tsh', 't3', 't4'],
+                energia: ['fatiga', 'energía', 'cansancio'],
+                inflamacion: ['inflamación', 'oxidativo'],
+                sueno: ['sueño', 'insomnio'],
+                metabolismo: ['metabolismo', 'obesidad', 'peso'],
+                detox: ['detox', 'toxinas', 'metales pesados']
+            };
+            
+            const lowerText = text.toLowerCase();
+            for (const [key, words] of Object.entries(keywords)) {
+                for (const word of words) {
+                    if (lowerText.includes(word) && !findings.find(f => f.key === key)) {
+                        findings.push({ key: key, soloKeyword: true });
+                        break;
+                    }
+                }
+            }
+            
+            return findings;
+        }
+
+        function analyzeManual() {
+            const patientInfo = {
+                nombre: document.getElementById('patientName').value || 'Paciente',
+                fecha: document.getElementById('scanDate').value || new Date().toLocaleDateString('es-ES'),
+                edad: document.getElementById('patientAge').value || ''
+            };
+            const findings = [];
+            document.querySelectorAll('.checkbox-item input:checked').forEach(cb => {
+                findings.push({ key: cb.value, soloKeyword: true });
+            });
+            generateAnalysis(patientInfo, findings);
+        }
+
+        function generateAnalysis(patientInfo, findings) {
+            currentFindings = findings;
+            
+            // Info del paciente
+            const infoGrid = document.getElementById('patientInfoGrid');
+            let edadHTML = patientInfo.edad ? `<div class="info-item"><label>Edad</label><span>${patientInfo.edad} años</span></div>` : '';
+            let complexHTML = patientInfo.complexión ? `<div class="info-item"><label>Complexión</label><span>${patientInfo.complexión}</span></div>` : '';
+            infoGrid.innerHTML = `
+                <div class="info-item full-width"><label>Nombre del Paciente</label><span>${patientInfo.nombre}</span></div>
+                <div class="info-item"><label>Fecha del Escáner</label><span>${patientInfo.fecha}</span></div>
+                ${edadHTML}${complexHTML}
+            `;
+            
+            // Hallazgos
+            const findingsList = document.getElementById('findingsList');
+            if (findings.length === 0) {
+                findingsList.innerHTML = `<div class="finding-card" style="border-left-color: #4caf50; background: #e8f5e9;"><h4 style="color: #2e7d32;">✅ Parámetros en rango normal</h4><p>No se detectaron indicadores fuera de rango.</p></div>`;
+            } else {
+                findingsList.innerHTML = findings.map(f => {
+                    if (f.soloKeyword) {
+                        const info = mapeoHallazgos[f.key];
+                        return info ? `<div class="finding-card"><h4>${getFindingName(f.key)}</h4><p>${info.descripcion}</p></div>` : '';
+                    } else {
+                        const info = mapeoHallazgos[f.key];
+                        return `
+                        <div class="parametro-header">${f.parametro}</div>
+                        <div class="parametro-body">
+                            <div class="parametro-desc">${info ? info.descripcion : 'Parámetro fuera de rango normal'}</div>
+                            <div class="valores-grid">
+                                <div class="valor-box obtenido">
+                                    <div class="valor-label">📊 VALOR OBTENIDO</div>
+                                    <div class="valor-numero">${f.valor}</div>
+                                </div>
+                                <div class="valor-box normal">
+                                    <div class="valor-label">✓ RANGO NORMAL</div>
+                                    <div class="valor-numero">${f.min} - ${f.max}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                    }
+                }).join('');
+            }
+            
+            // Contraindicaciones
+            const prohibidos = new Set();
+            findings.forEach(f => {
+                if (f.key === 'rinon') { prohibidos.add('cinco_algas'); prohibidos.add('coffee_colageno'); }
+                if (f.key === 'tiroides') prohibidos.add('cinco_algas');
+            });
+            
+            const contraindicationsBox = document.getElementById('contraindicationsBox');
+            if (prohibidos.size > 0) {
+                contraindicationsBox.style.display = 'block';
+                document.getElementById('contraindicationsList').innerHTML = Array.from(prohibidos).map(p => {
+                    const prod = productosDB[p];
+                    return prod ? `<li><strong>${prod.nombre}</strong>: No recomendado por contraindicación</li>` : '';
+                }).join('');
+            } else contraindicationsBox.style.display = 'none';
+            
+            generateProductRecommendations();
+            document.getElementById('loadingSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function generateProductRecommendations() {
+            const productsList = document.getElementById('productsList');
+            const recomendados = new Set();
+            
+            if (currentFindings.length > 0) recomendados.add('alga_afa');
+            
+            currentFindings.forEach(f => {
+                const key = f.key || f;
+                const info = mapeoHallazgos[key];
+                if (info && info.recomendaciones) {
+                    info.recomendaciones.forEach(r => {
+                        const prod = productosDB[r];
+                        if (prod) {
+                            let permitido = true;
+                            if (currentFindings.find(cf => cf.key === 'rinon' || cf === 'rinon') && prod.contraindicaciones.includes('rinon')) permitido = false;
+                            if (currentFindings.find(cf => cf.key === 'tiroides' || cf === 'tiroides') && prod.contraindicaciones.includes('tiroides')) permitido = false;
+                            if (permitido) recomendados.add(r);
+                        }
+                    });
+                }
+            });
+            
+            if (currentFindings.find(f => f.key === 'inmune' || f === 'inmune')) recomendados.add('defens_synergy');
+            if (currentFindings.find(f => f.key === 'energia' || f === 'energia')) recomendados.add('cordyceps');
+            
+            let productosArray = Array.from(recomendados).filter(p => productosDB[p]).sort((a, b) => (productosDB[a].prioridad || 99) - (productosDB[b].prioridad || 99));
+            const totalRecomendados = productosArray.length;
+            productosArray = productosArray.slice(0, maxProductos);
+            
+            let mensajeExtra = totalRecomendados > maxProductos ? 
+                `<div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 15px; margin-bottom: 20px;"><p style="color: #856404; margin: 0;"><strong>💡 Nota:</strong> Se identificaron ${totalRecomendados} productos. Mostrando los ${maxProductos} de mayor prioridad.</p></div>` : '';
+            
+            productsList.innerHTML = mensajeExtra + productosArray.map((p, index) => {
+                const prod = productosDB[p];
+                const priorityClass = prod.categoria === 'alta' ? 'priority-1' : prod.categoria === 'media' ? 'priority-2' : 'priority-3';
+                const priorityLabel = prod.categoria === 'alta' ? 'ALTA PRIORIDAD' : prod.categoria === 'media' ? 'PRIORIDAD MEDIA' : 'MANTENIMIENTO';
+                const badgeClass = prod.categoria === 'alta' ? 'priority-alta' : prod.categoria === 'media' ? 'priority-media' : 'priority-mantenimiento';
+                return `<div class="product-card ${priorityClass}"><span class="priority-badge ${badgeClass}">${priorityLabel}</span><h4>${index + 1}. ${prod.nombre} <small style="color: #666;">(${prod.presentacion})</small></h4><div class="dosage">💊 ${prod.dosificacion}</div><p>${prod.descripcion}</p><div class="benefits">${prod.beneficios.map(b => `<span class="benefit-tag">${b}</span>`).join('')}</div></div>`;
+            }).join('');
+        }
+
+        function getFindingName(key) {
+            const names = { rinon: '🫘 Función Renal', higado: '🫁 Función Hepática', azucar: '🍯 Niveles de Glucosa', colesterol: '💓 Lípidos/Colesterol', inmune: '🛡️ Sistema Inmune', digestion: '🍽️ Sistema Digestivo', estres: '😰 Estrés/Ansiedad', piel: '✨ Piel y Tejidos', articulaciones: '🦴 Articulaciones', cerebral: '🧠 Función Cerebral', cardio: '❤️ Cardiovascular', tiroides: '🔥 Tiroides', energia: '⚡ Energía', inflamacion: '🔥 Inflamación', sueno: '😴 Sueño', metabolismo: '⚙️ Metabolismo', detox: '🌿 Desintoxicación' };
+            return names[key] || key;
+        }
+
+        function newAnalysis() {
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('fileName').textContent = '';
+            document.getElementById('fileInput').value = '';
+            document.querySelectorAll('.checkbox-item input').forEach(cb => cb.checked = false);
+            document.getElementById('patientName').value = '';
+            document.getElementById('scanDate').value = '';
+            document.getElementById('patientAge').value = '';
+            maxProductos = 4;
+            currentFindings = [];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('scanDate').valueAsDate = new Date();
+    </script>
+</body>
+</html>
